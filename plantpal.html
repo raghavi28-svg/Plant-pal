@@ -1,0 +1,1470 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PlantPal – Plant Care Assistant & Online Plant Store</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            serif: ['Playfair Display', 'serif'],
+          },
+          colors: {
+            sage: {
+              50: '#f4f7f4',
+              100: '#e3ebe3',
+              200: '#c7d8c7',
+              300: '#9ebe9e',
+              400: '#729c72',
+              500: '#517e51',
+              600: '#3d633d',
+              700: '#324f32',
+              800: '#294029',
+              900: '#233523',
+            },
+            cream: {
+              50: '#fcfbf8',
+              100: '#f7f4ec',
+              200: '#eee8d8',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      background-color: #fcfbf8;
+      color: #233523;
+      overflow-x: hidden;
+    }
+    .glass-nav {
+      background: rgba(252, 251, 248, 0.9);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-fade-in { animation: fadeIn 0.25s ease-out forwards; }
+  </style>
+</head>
+<body class="font-sans antialiased min-h-screen flex flex-col">
+
+  <!-- Toast Notification Container -->
+  <div id="toast-container" class="fixed top-20 right-4 z-[100] flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+  <!-- Sticky Navigation Bar -->
+  <header class="sticky top-0 z-40 glass-nav border-b border-sage-200/70">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex items-center justify-between h-16">
+        <!-- Logo -->
+        <button onclick="switchView('store')" class="flex items-center gap-2.5 group text-left">
+          <div class="w-9 h-9 rounded-xl bg-sage-600 text-white flex items-center justify-center shadow-sm group-hover:bg-sage-700 transition">
+            <i data-lucide="sprout" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <span class="font-serif text-xl font-bold tracking-tight text-sage-900">PlantPal</span>
+            <span class="hidden sm:block text-[10px] uppercase tracking-widest text-sage-600 -mt-1 font-medium">Care & Store</span>
+          </div>
+        </button>
+
+        <!-- Desktop Nav -->
+        <nav class="hidden md:flex items-center gap-1 bg-cream-100 p-1 rounded-full border border-sage-200/60">
+          <button onclick="switchView('store')" data-nav="store" class="nav-btn px-4 py-1.5 rounded-full text-sm font-medium transition">Shop Plants</button>
+          <button onclick="switchView('recommender')" data-nav="recommender" class="nav-btn px-4 py-1.5 rounded-full text-sm font-medium transition">Smart Finder</button>
+          <button onclick="switchView('dashboard')" data-nav="dashboard" class="nav-btn px-4 py-1.5 rounded-full text-sm font-medium transition">My Dashboard</button>
+        </nav>
+
+        <!-- Actions -->
+        <div class="flex items-center gap-2 sm:gap-3">
+          <!-- Cart Button -->
+          <button onclick="toggleCartDrawer(true)" class="relative p-2.5 rounded-xl bg-white border border-sage-200 text-sage-800 hover:bg-sage-50 transition shadow-sm" aria-label="Open Cart">
+            <i data-lucide="shopping-bag" class="w-5 h-5"></i>
+            <span id="cart-badge" class="hidden absolute -top-1.5 -right-1.5 min-w-[20px] h-5 px-1 rounded-full bg-emerald-600 text-white text-[11px] font-bold flex items-center justify-center shadow">0</span>
+          </button>
+
+          <!-- Auth / Account Menu -->
+          <div id="auth-nav-area" class="flex items-center gap-2">
+            <button onclick="openAuthModal('signin')" class="px-4 py-2 rounded-xl bg-sage-700 text-white text-sm font-medium hover:bg-sage-800 transition shadow-sm">
+              Sign In
+            </button>
+          </div>
+
+          <!-- Mobile Menu Toggle -->
+          <button onclick="toggleMobileMenu()" class="md:hidden p-2.5 rounded-xl bg-white border border-sage-200 text-sage-800 hover:bg-sage-50 transition" aria-label="Toggle Menu">
+            <i data-lucide="menu" class="w-5 h-5"></i>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Mobile Menu Drawer -->
+    <div id="mobile-menu" class="hidden md:hidden border-t border-sage-200 bg-cream-50 px-4 py-3 space-y-1.5 shadow-lg">
+      <button onclick="switchView('store'); toggleMobileMenu(false)" class="w-full text-left px-4 py-2.5 rounded-xl text-sm font-medium text-sage-900 hover:bg-sage-100 flex items-center gap-2.5">
+        <i data-lucide="store" class="w-4 h-4 text-sage-600"></i> Shop Plants
+      </button>
+      <button onclick="switchView('recommender'); toggleMobileMenu(false)" class="w-full text-left px-4 py-2.5 rounded-xl text-sm font-medium text-sage-900 hover:bg-sage-100 flex items-center gap-2.5">
+        <i data-lucide="sparkles" class="w-4 h-4 text-sage-600"></i> Smart Finder
+      </button>
+      <button onclick="switchView('dashboard'); toggleMobileMenu(false)" class="w-full text-left px-4 py-2.5 rounded-xl text-sm font-medium text-sage-900 hover:bg-sage-100 flex items-center gap-2.5">
+        <i data-lucide="layout-dashboard" class="w-4 h-4 text-sage-600"></i> My Dashboard
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1">
+
+    <!-- ==================== STORE VIEW ==================== -->
+    <section id="view-store" class="animate-fade-in">
+      <!-- Hero Banner -->
+      <div class="relative overflow-hidden bg-gradient-to-br from-sage-900 via-sage-800 to-emerald-900 text-white">
+        <div class="absolute inset-0 opacity-15" style="background-image: radial-gradient(circle at 20% 50%, #9ebe9e 0%, transparent 50%), radial-gradient(circle at 80% 20%, #34d399 0%, transparent 40%);"></div>
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16 lg:py-20 relative z-10 grid lg:grid-cols-12 gap-8 items-center">
+          <div class="lg:col-span-7 space-y-5">
+            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 border border-white/20 text-xs font-medium text-emerald-100 backdrop-blur-sm">
+              <i data-lucide="leaf" class="w-3.5 h-3.5"></i> Hand-curated Indoor & Outdoor Botanicals
+            </span>
+            <h1 class="font-serif text-3xl sm:text-5xl font-bold leading-tight">
+              Bring Calm, Living Beauty Into Your Space.
+            </h1>
+            <p class="text-sage-100/90 text-sm sm:text-base max-w-xl leading-relaxed">
+              Shop healthy, nursery-grown plants and track every watering schedule, sunlight need, and growth milestone with your personal PlantPal assistant.
+            </p>
+            <div class="flex flex-wrap gap-3 pt-2">
+              <button onclick="document.getElementById('catalog-section').scrollIntoView({behavior:'smooth'})" class="px-6 py-3 rounded-xl bg-white text-sage-900 font-semibold text-sm hover:bg-cream-100 transition shadow-md flex items-center gap-2">
+                Explore Catalog <i data-lucide="arrow-down" class="w-4 h-4"></i>
+              </button>
+              <button onclick="switchView('recommender')" class="px-6 py-3 rounded-xl bg-emerald-600/90 border border-emerald-400/30 text-white font-semibold text-sm hover:bg-emerald-500 transition shadow-md flex items-center gap-2">
+                <i data-lucide="sparkles" class="w-4 h-4"></i> Take Plant Finder Quiz
+              </button>
+            </div>
+          </div>
+          <div class="lg:col-span-5 hidden lg:grid grid-cols-2 gap-4">
+            <div class="bg-white/10 backdrop-blur-md border border-white/15 rounded-2xl p-4 space-y-2">
+              <div class="w-9 h-9 rounded-lg bg-emerald-500/20 flex items-center justify-center text-emerald-200"><i data-lucide="droplets" class="w-5 h-5"></i></div>
+              <h3 class="font-semibold text-sm">Smart Watering</h3>
+              <p class="text-xs text-sage-100/80">Auto-calculated next watering reminders for every plant you own.</p>
+            </div>
+            <div class="bg-white/10 backdrop-blur-md border border-white/15 rounded-2xl p-4 space-y-2 mt-6">
+              <div class="w-9 h-9 rounded-lg bg-emerald-500/20 flex items-center justify-center text-emerald-200"><i data-lucide="ruler" class="w-5 h-5"></i></div>
+              <h3 class="font-semibold text-sm">Growth Tracker</h3>
+              <p class="text-xs text-sage-100/80">Log height, leaf counts, and care notes in your personal dashboard.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Catalog Section -->
+      <div id="catalog-section" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-12">
+        <!-- Toolbar: Tabs + Search + Sort -->
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-8">
+          <!-- Filter Tabs -->
+          <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
+            <button onclick="setFilterTab('All')" data-tab="All" class="tab-btn whitespace-nowrap px-4 py-2 rounded-xl text-sm font-medium transition border">All Plants</button>
+            <button onclick="setFilterTab('Indoor')" data-tab="Indoor" class="tab-btn whitespace-nowrap px-4 py-2 rounded-xl text-sm font-medium transition border">Indoor</button>
+            <button onclick="setFilterTab('Outdoor')" data-tab="Outdoor" class="tab-btn whitespace-nowrap px-4 py-2 rounded-xl text-sm font-medium transition border">Outdoor</button>
+            <button onclick="setFilterTab('Wishlist')" data-tab="Wishlist" class="tab-btn whitespace-nowrap px-4 py-2 rounded-xl text-sm font-medium transition border flex items-center gap-1.5">
+              <i data-lucide="heart" class="w-4 h-4"></i> Wishlist <span id="wishlist-count-pill" class="text-xs px-1.5 py-0.5 rounded-full bg-sage-200/70 text-sage-900">0</span>
+            </button>
+          </div>
+
+          <!-- Search & Sort -->
+          <div class="flex flex-col sm:flex-row gap-3">
+            <div class="relative flex-1 sm:w-64">
+              <i data-lucide="search" class="w-4 h-4 text-sage-500 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+              <input id="search-input" type="text" placeholder="Search plants..." oninput="renderCatalog()" class="w-full pl-10 pr-4 py-2.5 rounded-xl bg-white border border-sage-200 text-sm focus:outline-none focus:ring-2 focus:ring-sage-500/40 focus:border-sage-500 transition shadow-sm" />
+            </div>
+            <select id="sort-select" onchange="renderCatalog()" class="px-4 py-2.5 rounded-xl bg-white border border-sage-200 text-sm font-medium text-sage-800 focus:outline-none focus:ring-2 focus:ring-sage-500/40 shadow-sm cursor-pointer">
+              <option value="featured">Sort: Featured</option>
+              <option value="price-asc">Price: Low to High</option>
+              <option value="price-desc">Price: High to Low</option>
+              <option value="name-asc">Name: A to Z</option>
+              <option value="water-asc">Watering: Least Frequent</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Catalog Grid -->
+        <div id="catalog-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6"></div>
+        <div id="catalog-empty" class="hidden text-center py-16 bg-white rounded-3xl border border-sage-200/70">
+          <div class="w-14 h-14 mx-auto rounded-2xl bg-sage-100 text-sage-600 flex items-center justify-center mb-3">
+            <i data-lucide="sprout" class="w-7 h-7"></i>
+          </div>
+          <h3 class="font-serif text-xl font-semibold text-sage-900">No plants found</h3>
+          <p class="text-sm text-sage-600 mt-1">Try adjusting your search or filter tab.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== SMART RECOMMENDER VIEW ==================== -->
+    <section id="view-recommender" class="hidden animate-fade-in max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-12">
+      <div class="text-center max-w-2xl mx-auto mb-10">
+        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-sage-100 text-sage-700 text-xs font-semibold mb-3">
+          <i data-lucide="sparkles" class="w-3.5 h-3.5"></i> Personalized Matching
+        </span>
+        <h2 class="font-serif text-3xl sm:text-4xl font-bold text-sage-900">Smart Plant Finder</h2>
+        <p class="text-sage-600 text-sm sm:text-base mt-2">Tell us about your space and care habits. We’ll score and rank the best plants for you.</p>
+      </div>
+
+      <!-- Quiz Controls -->
+      <div class="bg-white rounded-3xl border border-sage-200/80 shadow-sm p-6 sm:p-8 mb-10 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+        <div>
+          <label class="block text-xs font-semibold uppercase tracking-wider text-sage-600 mb-2">Location</label>
+          <select id="rec-location" onchange="renderRecommendations()" class="w-full px-4 py-2.5 rounded-xl bg-cream-50 border border-sage-200 text-sm font-medium focus:ring-2 focus:ring-sage-500/40 outline-none">
+            <option value="Any">Any Location</option>
+            <option value="Indoor">Indoor Only</option>
+            <option value="Outdoor">Outdoor Only</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold uppercase tracking-wider text-sage-600 mb-2">Sunlight Available</label>
+          <select id="rec-sunlight" onchange="renderRecommendations()" class="w-full px-4 py-2.5 rounded-xl bg-cream-50 border border-sage-200 text-sm font-medium focus:ring-2 focus:ring-sage-500/40 outline-none">
+            <option value="Any">Any Light</option>
+            <option value="Low">Low Light</option>
+            <option value="Bright Indirect">Bright Indirect</option>
+            <option value="Full Sun">Full Sun</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold uppercase tracking-wider text-sage-600 mb-2">Watering Frequency</label>
+          <select id="rec-watering" onchange="renderRecommendations()" class="w-full px-4 py-2.5 rounded-xl bg-cream-50 border border-sage-200 text-sm font-medium focus:ring-2 focus:ring-sage-500/40 outline-none">
+            <option value="Any">Any Cadence</option>
+            <option value="Rarely">Rarely (10+ days)</option>
+            <option value="Weekly">Weekly (5–9 days)</option>
+            <option value="Frequent">Frequent (1–4 days)</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold uppercase tracking-wider text-sage-600 mb-2">Maintenance Level</label>
+          <select id="rec-maintenance" onchange="renderRecommendations()" class="w-full px-4 py-2.5 rounded-xl bg-cream-50 border border-sage-200 text-sm font-medium focus:ring-2 focus:ring-sage-500/40 outline-none">
+            <option value="Any">Any Level</option>
+            <option value="Low">Low Maintenance</option>
+            <option value="Medium">Medium Maintenance</option>
+            <option value="High">High Maintenance</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Ranked Results -->
+      <div id="recommender-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6"></div>
+    </section>
+
+    <!-- ==================== DASHBOARD VIEW ==================== -->
+    <section id="view-dashboard" class="hidden animate-fade-in max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-12">
+      <!-- Locked State when signed out -->
+      <div id="dashboard-locked" class="bg-white rounded-3xl border border-sage-200 shadow-sm p-8 sm:p-14 text-center max-w-2xl mx-auto">
+        <div class="w-16 h-16 mx-auto rounded-2xl bg-sage-100 text-sage-700 flex items-center justify-center mb-4">
+          <i data-lucide="lock" class="w-8 h-8"></i>
+        </div>
+        <h2 class="font-serif text-2xl sm:text-3xl font-bold text-sage-900">Your Personal Plant Sanctuary</h2>
+        <p class="text-sage-600 text-sm sm:text-base mt-2 max-w-md mx-auto">
+          Sign in to track your owned plants, receive watering reminders, record growth logs, and view your order history.
+        </p>
+        <div class="mt-6 flex flex-wrap justify-center gap-3">
+          <button onclick="openAuthModal('signin')" class="px-6 py-3 rounded-xl bg-sage-700 text-white font-semibold text-sm hover:bg-sage-800 transition shadow-sm">
+            Sign In to Dashboard
+          </button>
+          <button onclick="openAuthModal('signup')" class="px-6 py-3 rounded-xl bg-cream-100 border border-sage-200 text-sage-800 font-semibold text-sm hover:bg-sage-100 transition">
+            Create Free Account
+          </button>
+        </div>
+      </div>
+
+      <!-- Unlocked Dashboard -->
+      <div id="dashboard-content" class="hidden space-y-8">
+        <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+          <div>
+            <h2 class="font-serif text-3xl font-bold text-sage-900">My Plant Dashboard</h2>
+            <p class="text-sage-600 text-sm mt-1">Track watering schedules, growth milestones, and past orders.</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <button onclick="openManualAddModal()" class="px-4 py-2.5 rounded-xl bg-sage-700 text-white text-sm font-medium hover:bg-sage-800 transition shadow-sm flex items-center gap-2">
+              <i data-lucide="plus" class="w-4 h-4"></i> Add Plant Manually
+            </button>
+          </div>
+        </div>
+
+        <!-- Stats Row -->
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+          <div class="bg-white rounded-2xl border border-sage-200/80 p-5 shadow-sm">
+            <div class="text-xs font-semibold uppercase tracking-wider text-sage-500">Owned Plants</div>
+            <div id="stat-owned" class="font-serif text-3xl font-bold text-sage-900 mt-1">0</div>
+          </div>
+          <div class="bg-white rounded-2xl border border-sage-200/80 p-5 shadow-sm">
+            <div class="text-xs font-semibold uppercase tracking-wider text-sage-500">Need Water</div>
+            <div id="stat-due" class="font-serif text-3xl font-bold text-amber-600 mt-1">0</div>
+          </div>
+          <div class="bg-white rounded-2xl border border-sage-200/80 p-5 shadow-sm">
+            <div class="text-xs font-semibold uppercase tracking-wider text-sage-500">Growth Logs</div>
+            <div id="stat-logs" class="font-serif text-3xl font-bold text-emerald-700 mt-1">0</div>
+          </div>
+          <div class="bg-white rounded-2xl border border-sage-200/80 p-5 shadow-sm">
+            <div class="text-xs font-semibold uppercase tracking-wider text-sage-500">Orders Placed</div>
+            <div id="stat-orders" class="font-serif text-3xl font-bold text-sage-900 mt-1">0</div>
+          </div>
+        </div>
+
+        <!-- Sub-tabs inside Dashboard -->
+        <div class="flex items-center gap-2 border-b border-sage-200 pb-3 overflow-x-auto no-scrollbar">
+          <button onclick="setDashTab('collection')" data-dashtab="collection" class="dash-tab-btn px-4 py-2 rounded-xl text-sm font-medium transition">Owned Plants</button>
+          <button onclick="setDashTab('logs')" data-dashtab="logs" class="dash-tab-btn px-4 py-2 rounded-xl text-sm font-medium transition">Growth Logs</button>
+          <button onclick="setDashTab('orders')" data-dashtab="orders" class="dash-tab-btn px-4 py-2 rounded-xl text-sm font-medium transition">Order History</button>
+        </div>
+
+        <!-- Owned Plants Grid -->
+        <div id="dash-collection" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"></div>
+
+        <!-- Growth Logs Panel -->
+        <div id="dash-logs" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <div class="lg:col-span-4 bg-white rounded-2xl border border-sage-200 p-6 shadow-sm h-fit">
+            <h3 class="font-serif text-xl font-bold text-sage-900 mb-4">Add Growth Log</h3>
+            <form onsubmit="submitGrowthLog(event)" class="space-y-4">
+              <div>
+                <label class="block text-xs font-semibold text-sage-700 mb-1">Select Plant</label>
+                <select id="log-plant-select" required class="w-full px-3.5 py-2.5 rounded-xl bg-cream-50 border border-sage-200 text-sm focus:ring-2 focus:ring-sage-500/40 outline-none"></select>
+              </div>
+              <div class="grid grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-xs font-semibold text-sage-700 mb-1">Height (cm)</label>
+                  <input id="log-height" type="number" step="0.1" min="0" required placeholder="e.g. 42" class="w-full px-3.5 py-2.5 rounded-xl bg-cream-50 border border-sage-200 text-sm focus:ring-2 focus:ring-sage-500/40 outline-none" />
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-sage-700 mb-1">Leaf Count</label>
+                  <input id="log-leaves" type="number" min="0" required placeholder="e.g. 12" class="w-full px-3.5 py-2.5 rounded-xl bg-cream-50 border border-sage-200 text-sm focus:ring-2 focus:ring-sage-500/40 outline-none" />
+                </div>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-sage-700 mb-1">Care Notes</label>
+                <textarea id="log-notes" rows="3" placeholder="New leaf unfurling, healthy soil..." class="w-full px-3.5 py-2.5 rounded-xl bg-cream-50 border border-sage-200 text-sm focus:ring-2 focus:ring-sage-500/40 outline-none"></textarea>
+              </div>
+              <button type="submit" class="w-full py-2.5 rounded-xl bg-sage-700 text-white text-sm font-semibold hover:bg-sage-800 transition shadow-sm">Save Growth Log</button>
+            </form>
+          </div>
+          <div class="lg:col-span-8 space-y-3" id="growth-logs-list"></div>
+        </div>
+
+        <!-- Order History Panel -->
+        <div id="dash-orders" class="hidden space-y-4"></div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Floating Comparison Bar -->
+  <div id="compare-bar" class="hidden fixed bottom-4 left-1/2 -translate-x-1/2 z-30 bg-sage-900 text-white px-5 py-3 rounded-2xl shadow-2xl border border-sage-700 flex items-center gap-4 max-w-[92vw]">
+    <div class="flex items-center gap-2 text-sm font-medium whitespace-nowrap">
+      <i data-lucide="columns-2" class="w-4 h-4 text-emerald-300"></i>
+      <span><strong id="compare-count">0</strong>/3 selected</span>
+    </div>
+    <button onclick="openCompareModal()" class="px-4 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-sage-950 font-semibold text-xs transition whitespace-nowrap">
+      Compare Now
+    </button>
+    <button onclick="clearCompare()" class="p-1 rounded-lg hover:bg-white/10 transition" title="Clear selection">
+      <i data-lucide="x" class="w-4 h-4"></i>
+    </button>
+  </div>
+
+  <!-- Slide-out Cart Drawer -->
+  <div id="cart-overlay" onclick="toggleCartDrawer(false)" class="hidden fixed inset-0 bg-sage-950/40 backdrop-blur-xs z-50"></div>
+  <aside id="cart-drawer" class="fixed top-0 right-0 h-full w-full max-w-md bg-white z-50 shadow-2xl transform translate-x-full transition-transform duration-300 flex flex-col">
+    <div class="p-5 border-b border-sage-200 flex items-center justify-between">
+      <div class="flex items-center gap-2.5">
+        <i data-lucide="shopping-bag" class="w-5 h-5 text-sage-700"></i>
+        <h3 class="font-serif text-xl font-bold text-sage-900">Your Cart</h3>
+      </div>
+      <button onclick="toggleCartDrawer(false)" class="p-2 rounded-xl hover:bg-sage-100 text-sage-700 transition">
+        <i data-lucide="x" class="w-5 h-5"></i>
+      </button>
+    </div>
+    <div id="cart-items" class="flex-1 overflow-y-auto p-5 space-y-4"></div>
+    <div class="p-5 border-t border-sage-200 bg-cream-50 space-y-4">
+      <div class="flex items-center justify-between text-sm">
+        <span class="text-sage-600">Subtotal</span>
+        <span id="cart-subtotal" class="font-serif text-xl font-bold text-sage-900">₹0</span>
+      </div>
+      <button onclick="checkoutCart()" id="checkout-btn" class="w-full py-3 rounded-xl bg-sage-700 text-white font-semibold text-sm hover:bg-sage-800 transition shadow-md disabled:opacity-50">
+        Checkout & Add to Care Dashboard
+      </button>
+    </div>
+  </aside>
+
+  <!-- Plant Care Assistant Modal -->
+  <div id="care-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-sage-950/50 backdrop-blur-xs">
+    <div class="bg-white rounded-3xl max-w-2xl w-full max-h-[90vh] overflow-y-auto shadow-2xl animate-fade-in">
+      <div id="care-modal-content"></div>
+    </div>
+  </div>
+
+  <!-- Plant Comparison Modal -->
+  <div id="compare-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-sage-950/50 backdrop-blur-xs">
+    <div class="bg-white rounded-3xl max-w-4xl w-full max-h-[90vh] overflow-y-auto shadow-2xl p-6 sm:p-8 animate-fade-in">
+      <div class="flex items-center justify-between mb-6">
+        <h3 class="font-serif text-2xl font-bold text-sage-900">Side-by-Side Comparison</h3>
+        <button onclick="closeModal('compare-modal')" class="p-2 rounded-xl hover:bg-sage-100"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <div id="compare-table-wrapper" class="overflow-x-auto"></div>
+    </div>
+  </div>
+
+  <!-- Auth Modal -->
+  <div id="auth-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-sage-950/50 backdrop-blur-xs">
+    <div class="bg-white rounded-3xl max-w-md w-full shadow-2xl p-6 sm:p-8 animate-fade-in relative">
+      <button onclick="closeModal('auth-modal')" class="p-2 rounded-xl hover:bg-sage-100 absolute top-4 right-4"><i data-lucide="x" class="w-5 h-5"></i></button>
+      <div class="text-center mb-6">
+        <div class="w-12 h-12 rounded-2xl bg-sage-100 text-sage-700 flex items-center justify-center mx-auto mb-3">
+          <i data-lucide="sprout" class="w-6 h-6"></i>
+        </div>
+        <h3 id="auth-modal-title" class="font-serif text-2xl font-bold text-sage-900">Welcome Back</h3>
+        <p class="text-xs text-sage-600 mt-1">Sign in to sync your wishlist, orders & plant care tracker.</p>
+      </div>
+
+      <form onsubmit="handleAuthSubmit(event)" class="space-y-4">
+        <div id="auth-name-wrap" class="hidden">
+          <label class="block text-xs font-semibold text-sage-700 mb-1">Full Name</label>
+          <input id="auth-name" type="text" placeholder="Alex Green" class="w-full px-4 py-2.5 rounded-xl bg-cream-50 border border-sage-200 text-sm focus:ring-2 focus:ring-sage-500/40 outline-none" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-sage-700 mb-1">Email Address</label>
+          <input id="auth-email" type="email" required placeholder="you@example.com" class="w-full px-4 py-2.5 rounded-xl bg-cream-50 border border-sage-200 text-sm focus:ring-2 focus:ring-sage-500/40 outline-none" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-sage-700 mb-1">Password</label>
+          <input id="auth-password" type="password" required minlength="6" placeholder="••••••••" class="w-full px-4 py-2.5 rounded-xl bg-cream-50 border border-sage-200 text-sm focus:ring-2 focus:ring-sage-500/40 outline-none" />
+        </div>
+        <button type="submit" id="auth-submit-btn" class="w-full py-3 rounded-xl bg-sage-700 text-white font-semibold text-sm hover:bg-sage-800 transition shadow-sm">
+          Sign In
+        </button>
+      </form>
+
+      <div class="my-4 flex items-center gap-3">
+        <div class="h-px bg-sage-200 flex-1"></div>
+        <span class="text-xs text-sage-500 font-medium">OR</span>
+        <div class="h-px bg-sage-200 flex-1"></div>
+      </div>
+
+      <button onclick="handleGoogleSignIn()" class="w-full py-2.5 rounded-xl bg-white border border-sage-200 text-sage-800 font-medium text-sm hover:bg-sage-50 transition flex items-center justify-center gap-2 shadow-sm">
+        <svg class="w-4 h-4" viewBox="0 0 24 24"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/></svg>
+        Continue with Google
+      </button>
+
+      <p class="text-center text-xs text-sage-600 mt-5">
+        <span id="auth-toggle-text">Don't have an account?</span>
+        <button onclick="toggleAuthMode()" id="auth-toggle-btn" class="font-semibold text-sage-800 hover:underline ml-1">Create one</button>
+      </p>
+    </div>
+  </div>
+
+  <!-- Manual Add Plant Modal -->
+  <div id="manual-add-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-sage-950/50 backdrop-blur-xs">
+    <div class="bg-white rounded-3xl max-w-md w-full shadow-2xl p-6 animate-fade-in">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="font-serif text-xl font-bold text-sage-900">Add Plant to Collection</h3>
+        <button onclick="closeModal('manual-add-modal')" class="p-2 rounded-xl hover:bg-sage-100"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <div id="manual-add-list" class="space-y-2 max-h-80 overflow-y-auto pr-1"></div>
+    </div>
+  </div>
+
+  <!-- Footer -->
+  <footer class="bg-white border-t border-sage-200 mt-16">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-sm text-sage-600">
+      <div class="flex items-center gap-2 font-serif font-bold text-sage-900">
+        <i data-lucide="sprout" class="w-5 h-5 text-sage-600"></i> PlantPal
+      </div>
+      <p>© 2026 PlantPal – Plant Care Assistant & Online Plant Store. All rights reserved.</p>
+    </div>
+  </footer>
+
+  <!-- App Logic + Firebase v11 Modular SDK -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import {
+      getAuth,
+      signInWithEmailAndPassword,
+      createUserWithEmailAndPassword,
+      signInWithPopup,
+      GoogleAuthProvider,
+      signInWithCustomToken,
+      signInAnonymously,
+      onAuthStateChanged,
+      signOut,
+      updateProfile
+    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import {
+      getFirestore,
+      collection,
+      doc,
+      setDoc,
+      getDocs,
+      addDoc,
+      updateDoc,
+      deleteDoc
+    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    // ==================== SEEDED PLANT CATALOG (12 Plants) ====================
+    const formatINR = (amount) => `₹${Number(amount).toLocaleString('en-IN')}`;
+
+    const SEED_PLANTS = [
+      {
+        id: "monstera-deliciosa",
+        name: "Monstera Deliciosa",
+        botanicalName: "Monstera deliciosa",
+        category: "Indoor",
+        description: "Iconic tropical statement plant prized for its glossy, fenestrated heart-shaped leaves that bring lush jungle vibes indoors.",
+        price: 899,
+        image: "https://images.unsplash.com/photo-1614594975525-e45190c55d0b?auto=format&fit=crop&w=800&q=80",
+        light: "Bright Indirect",
+        wateringDays: 7,
+        maintenance: "Low",
+        soil: "Chunky airy aroid mix (peat, perlite, orchid bark)",
+        fertilizer: "Balanced liquid fertilizer monthly in spring/summer",
+        careTips: ["Wipe leaves monthly to boost photosynthesis.", "Provide a moss pole for vertical climbing.", "Allow top 2 inches of soil to dry before watering."]
+      },
+      {
+        id: "snake-plant",
+        name: "Snake Plant",
+        botanicalName: "Dracaena trifasciata",
+        category: "Indoor",
+        description: "Virtually indestructible air-purifying succulent with striking upright variegated foliage that thrives on gentle neglect.",
+        price: 399,
+        image: "https://images.unsplash.com/photo-1593482892290-f54927ae1bb6?auto=format&fit=crop&w=800&q=80",
+        light: "Low",
+        wateringDays: 14,
+        maintenance: "Low",
+        soil: "Fast-draining cactus & succulent potting mix",
+        fertilizer: "Diluted succulent fertilizer twice a year",
+        careTips: ["Avoid overwatering—root rot is its only weakness.", "Tolerates dim corners and bright rooms alike.", "Use a terracotta pot to wick away extra moisture."]
+      },
+      {
+        id: "fiddle-leaf-fig",
+        name: "Fiddle Leaf Fig",
+        botanicalName: "Ficus lyrata",
+        category: "Indoor",
+        description: "Architectural indoor tree showcasing huge violin-shaped emerald leaves that elevate modern living rooms.",
+        price: 1499,
+        image: "https://images.unsplash.com/photo-1545241047-6083a3684587?auto=format&fit=crop&w=800&q=80",
+        light: "Bright Indirect",
+        wateringDays: 7,
+        maintenance: "High",
+        soil: "Well-draining indoor potting soil with added perlite",
+        fertilizer: "Fiddle-leaf specific liquid feed every 2 weeks in summer",
+        careTips: ["Keep away from cold drafts and AC vents.", "Rotate the pot a quarter-turn weekly for even growth.", "Stick to a consistent spot once settled."]
+      },
+      {
+        id: "peace-lily",
+        name: "Peace Lily",
+        botanicalName: "Spathiphyllum wallisii",
+        category: "Indoor",
+        description: "Elegant shade-loving plant crowned with crisp white blooms and rich dark foliage that visibly tells you when it is thirsty.",
+        price: 499,
+        image: "https://images.unsplash.com/photo-1593691509543-c55fb32e7355?auto=format&fit=crop&w=800&q=80",
+        light: "Low",
+        wateringDays: 5,
+        maintenance: "Low",
+        soil: "Rich, moisture-retentive indoor potting mix",
+        fertilizer: "Balanced organic fertilizer every 6 weeks",
+        careTips: ["Leaves droop slightly when thirsty and perk up within hours.", "Mist foliage occasionally in dry climates.", "Keep out of reach of curious pets."]
+      },
+      {
+        id: "golden-pothos",
+        name: "Golden Pothos",
+        botanicalName: "Epipremnum aureum",
+        category: "Indoor",
+        description: "Effortless trailing vine adorned with marbled emerald and gold leaves, ideal for shelves and hanging planters.",
+        price: 299,
+        image: "https://images.unsplash.com/photo-1598880940371-c756e015fea1?auto=format&fit=crop&w=800&q=80",
+        light: "Low",
+        wateringDays: 8,
+        maintenance: "Low",
+        soil: "Standard well-draining indoor mix",
+        fertilizer: "Monthly diluted liquid fertilizer during growth",
+        careTips: ["Easily propagated in water from stem cuttings.", "Prune long vines to encourage fuller growth.", "More light increases golden variegation."]
+      },
+      {
+        id: "zz-plant",
+        name: "ZZ Plant",
+        botanicalName: "Zamioculcas zamiifolia",
+        category: "Indoor",
+        description: "Sleek, sculptural plant with waxy dark-green leaves that reflect light beautifully even in low-light offices.",
+        price: 699,
+        image: "https://images.unsplash.com/photo-1632207691143-643e2a9a9361?auto=format&fit=crop&w=800&q=80",
+        light: "Low",
+        wateringDays: 16,
+        maintenance: "Low",
+        soil: "Fast-draining potting mix with sand or perlite",
+        fertilizer: "Once or twice in spring and summer",
+        careTips: ["Stores water in thick underground rhizomes.", "Water only when soil is completely dry.", "Dust waxy leaves occasionally for maximum shine."]
+      },
+      {
+        id: "aloe-vera",
+        name: "Aloe Vera",
+        botanicalName: "Aloe barbadensis miller",
+        category: "Indoor",
+        description: "Sun-loving medicinal succulent with plump, soothing gel-filled leaves that add a crisp desert aesthetic.",
+        price: 349,
+        image: "https://images.unsplash.com/photo-1509423350716-97f9360b4e09?auto=format&fit=crop&w=800&q=80",
+        light: "Full Sun",
+        wateringDays: 14,
+        maintenance: "Low",
+        soil: "Gritty cactus and succulent mix",
+        fertilizer: "Cactus fertilizer once in spring",
+        careTips: ["Place on a bright, sunny windowsill.", "Soak thoroughly, then let dry completely.", "Harvest outer leaves near the base when needed."]
+      },
+      {
+        id: "english-lavender",
+        name: "English Lavender",
+        botanicalName: "Lavandula angustifolia",
+        category: "Outdoor",
+        description: "Aromatic perennial herb bursting with calming purple flower spikes that attract pollinators all summer.",
+        price: 549,
+        image: "https://images.unsplash.com/photo-1499002238440-d264edd596ec?auto=format&fit=crop&w=800&q=80",
+        light: "Full Sun",
+        wateringDays: 6,
+        maintenance: "Medium",
+        soil: "Alkaline, sandy, sharp-draining soil",
+        fertilizer: "Minimal; light compost top-dressing in spring",
+        careTips: ["Needs at least 6 hours of direct sunlight daily.", "Prune lightly after flowering to prevent woodiness.", "Thrives in dry, breezy patio locations."]
+      },
+      {
+        id: "rosemary",
+        name: "Culinary Rosemary",
+        botanicalName: "Salvia rosmarinus",
+        category: "Outdoor",
+        description: "Fragrant Mediterranean evergreen herb with needle-like foliage, indispensable for kitchens and sunny patios.",
+        price: 399,
+        image: "https://images.unsplash.com/photo-1515586000433-45406d8e6662?auto=format&fit=crop&w=800&q=80",
+        light: "Full Sun",
+        wateringDays: 5,
+        maintenance: "Low",
+        soil: "Sandy, well-drained loam",
+        fertilizer: "Light balanced feed in early spring",
+        careTips: ["Snip sprigs regularly to promote bushy growth.", "Dislikes soggy roots—ensure ample drainage holes.", "Can overwinter outdoors in mild climates."]
+      },
+      {
+        id: "tropical-hibiscus",
+        name: "Tropical Hibiscus",
+        botanicalName: "Hibiscus rosa-sinensis",
+        category: "Outdoor",
+        description: "Vibrant flowering shrub producing oversized, ruffled tropical blossoms throughout warm sunny seasons.",
+        price: 749,
+        image: "https://images.unsplash.com/photo-1565011523534-747a8601f10a?auto=format&fit=crop&w=800&q=80",
+        light: "Full Sun",
+        wateringDays: 3,
+        maintenance: "High",
+        soil: "Slightly acidic, rich, moist yet draining soil",
+        fertilizer: "High-potassium bloom booster biweekly in summer",
+        careTips: ["Keep soil evenly moist during hot summer spells.", "Deadhead spent blooms to encourage new buds.", "Protect from frost when temperatures dip."]
+      },
+      {
+        id: "bougainvillea",
+        name: "Bougainvillea",
+        botanicalName: "Bougainvillea spectabilis",
+        category: "Outdoor",
+        description: "Show-stopping climbing vine draped in vivid magenta paper-like bracts that flourish in full tropical sun.",
+        price: 649,
+        image: "https://images.unsplash.com/photo-1597848212624-a19eb35e2651?auto=format&fit=crop&w=800&q=80",
+        light: "Full Sun",
+        wateringDays: 4,
+        maintenance: "Medium",
+        soil: "Slightly acidic, fast-draining garden soil",
+        fertilizer: "Monthly bloom fertilizer during warm season",
+        careTips: ["Slightly dry soil actually encourages more blooms.", "Give it a trellis or sunny wall to climb.", "Prune lightly after each major bloom flush."]
+      },
+      {
+        id: "japanese-maple",
+        name: "Japanese Maple",
+        botanicalName: "Acer palmatum",
+        category: "Outdoor",
+        description: "Graceful ornamental tree prized for its delicate lace-like crimson foliage and serene sculpted silhouette.",
+        price: 2499,
+        image: "https://images.unsplash.com/photo-1508193638397-1c4234db14d8?auto=format&fit=crop&w=800&q=80",
+        light: "Bright Indirect",
+        wateringDays: 4,
+        maintenance: "Medium",
+        soil: "Slightly acidic, humus-rich, well-draining soil",
+        fertilizer: "Slow-release organic tree food in spring",
+        careTips: ["Shield from harsh afternoon sun and strong winds.", "Mulch around the base to retain cool moisture.", "Stunning in large ceramic patio planters."]
+      }
+    ];
+
+    // ==================== STATE ====================
+    let app, auth, db;
+    const appId = typeof __app_id !== 'undefined' ? __app_id : 'plantpal-default-app';
+    let currentUser = null;
+    let isFirebaseReady = false;
+    let authMode = 'signin';
+
+    let state = {
+      plants: [...SEED_PLANTS],
+      activeView: 'store',
+      filterTab: 'All',
+      dashTab: 'collection',
+      wishlist: [],
+      cart: [],
+      compareIds: [],
+      ownedPlants: [],
+      growthLogs: [],
+      orders: []
+    };
+
+    // ==================== FIREBASE INIT ====================
+    async function initFirebase() {
+      try {
+        if (typeof __firebase_config !== 'undefined' && __firebase_config) {
+          const firebaseConfig = JSON.parse(__firebase_config);
+          app = initializeApp(firebaseConfig);
+          auth = getAuth(app);
+          db = getFirestore(app);
+          isFirebaseReady = true;
+
+          onAuthStateChanged(auth, async (user) => {
+            currentUser = user && !user.isAnonymous ? user : null;
+            updateAuthUI();
+            if (currentUser) {
+              await loadUserDataFromFirestore(currentUser.uid);
+            }
+            renderAll();
+          });
+
+          if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+            await signInWithCustomToken(auth, __initial_auth_token).catch(() => {});
+          }
+        }
+      } catch (e) {
+        console.warn("Firebase running in local preview mode:", e.message);
+      }
+    }
+
+    async function loadUserDataFromFirestore(uid) {
+      if (!isFirebaseReady || !db) return;
+      try {
+        const wishSnap = await getDocs(collection(db, 'artifacts', appId, 'users', uid, 'wishlist'));
+        state.wishlist = wishSnap.docs.map(d => d.id);
+
+        const colSnap = await getDocs(collection(db, 'artifacts', appId, 'users', uid, 'collection'));
+        state.ownedPlants = colSnap.docs.map(d => ({ docId: d.id, ...d.data() }));
+
+        const logSnap = await getDocs(collection(db, 'artifacts', appId, 'users', uid, 'growthLogs'));
+        state.growthLogs = logSnap.docs.map(d => ({ docId: d.id, ...d.data() })).sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
+
+        const ordSnap = await getDocs(collection(db, 'artifacts', appId, 'users', uid, 'orders'));
+        state.orders = ordSnap.docs.map(d => ({ docId: d.id, ...d.data() })).sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
+      } catch (err) {
+        console.warn("Firestore sync notice:", err.message);
+      }
+    }
+
+    // ==================== TOAST ====================
+    window.showToast = function(msg, type = 'success') {
+      const container = document.getElementById('toast-container');
+      const el = document.createElement('div');
+      const bg = type === 'error' ? 'bg-red-600' : type === 'info' ? 'bg-sage-800' : 'bg-emerald-700';
+      el.className = `${bg} text-white px-4 py-3 rounded-2xl shadow-lg text-sm font-medium flex items-center gap-2 pointer-events-auto animate-fade-in`;
+      el.innerHTML = `<i data-lucide="${type === 'error' ? 'alert-circle' : 'check-circle-2'}" class="w-4 h-4 shrink-0"></i><span>${msg}</span>`;
+      container.appendChild(el);
+      lucide.createIcons();
+      setTimeout(() => el.remove(), 3200);
+    };
+
+    // ==================== NAVIGATION ====================
+    window.switchView = function(view) {
+      state.activeView = view;
+      ['store', 'recommender', 'dashboard'].forEach(v => {
+        document.getElementById(`view-${v}`).classList.toggle('hidden', v !== view);
+      });
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        const active = btn.dataset.nav === view;
+        btn.className = `nav-btn px-4 py-1.5 rounded-full text-sm font-medium transition ${active ? 'bg-sage-700 text-white shadow-sm' : 'text-sage-700 hover:bg-sage-100'}`;
+      });
+      if (view === 'recommender') renderRecommendations();
+      if (view === 'dashboard') renderDashboard();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    };
+
+    window.toggleMobileMenu = function(force) {
+      const menu = document.getElementById('mobile-menu');
+      if (typeof force === 'boolean') menu.classList.toggle('hidden', !force);
+      else menu.classList.toggle('hidden');
+    };
+
+    // ==================== CATALOG ====================
+    window.setFilterTab = function(tab) {
+      state.filterTab = tab;
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        const active = btn.dataset.tab === tab;
+        btn.className = `tab-btn whitespace-nowrap px-4 py-2 rounded-xl text-sm font-medium transition border flex items-center gap-1.5 ${
+          active ? 'bg-sage-700 text-white border-sage-700 shadow-sm' : 'bg-white text-sage-800 border-sage-200 hover:bg-sage-50'
+        }`;
+      });
+      renderCatalog();
+    };
+
+    window.renderCatalog = function() {
+      const q = (document.getElementById('search-input')?.value || '').toLowerCase().trim();
+      const sort = document.getElementById('sort-select')?.value || 'featured';
+      let list = [...state.plants];
+
+      if (state.filterTab === 'Indoor' || state.filterTab === 'Outdoor') {
+        list = list.filter(p => p.category === state.filterTab);
+      } else if (state.filterTab === 'Wishlist') {
+        list = list.filter(p => state.wishlist.includes(p.id));
+      }
+
+      if (q) {
+        list = list.filter(p =>
+          p.name.toLowerCase().includes(q) ||
+          p.botanicalName.toLowerCase().includes(q) ||
+          p.description.toLowerCase().includes(q)
+        );
+      }
+
+      if (sort === 'price-asc') list.sort((a, b) => a.price - b.price);
+      if (sort === 'price-desc') list.sort((a, b) => b.price - a.price);
+      if (sort === 'name-asc') list.sort((a, b) => a.name.localeCompare(b.name));
+      if (sort === 'water-asc') list.sort((a, b) => b.wateringDays - a.wateringDays);
+
+      document.getElementById('wishlist-count-pill').textContent = state.wishlist.length;
+      const grid = document.getElementById('catalog-grid');
+      const empty = document.getElementById('catalog-empty');
+
+      if (!list.length) {
+        grid.innerHTML = '';
+        empty.classList.remove('hidden');
+        return;
+      }
+      empty.classList.add('hidden');
+      grid.innerHTML = list.map(p => plantCardHTML(p)).join('');
+      lucide.createIcons();
+    };
+
+    function plantCardHTML(p, matchScore = null) {
+      const wished = state.wishlist.includes(p.id);
+      const compared = state.compareIds.includes(p.id);
+      return `
+        <article class="bg-white rounded-3xl border border-sage-200/80 overflow-hidden shadow-sm hover:shadow-lg transition-all duration-300 flex flex-col group">
+          <div class="relative aspect-[4/3] overflow-hidden bg-sage-100">
+            <img src="${p.image}" alt="${p.name}" onerror="this.src='https://placehold.co/600x450/e3ebe3/324f32?text=${encodeURIComponent(p.name)}'" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
+            <div class="absolute top-3 left-3 flex flex-wrap gap-1.5">
+              <span class="px-2.5 py-1 rounded-full bg-white/90 backdrop-blur-sm text-[11px] font-semibold text-sage-800 shadow-sm">${p.category}</span>
+              ${matchScore !== null ? `<span class="px-2.5 py-1 rounded-full bg-emerald-600 text-white text-[11px] font-bold shadow-sm">${matchScore}% Match</span>` : ''}
+            </div>
+            <button onclick="toggleWishlist('${p.id}')" class="absolute top-3 right-3 w-9 h-9 rounded-full bg-white/90 backdrop-blur-sm flex items-center justify-center shadow-sm hover:scale-110 transition" title="Toggle Wishlist">
+              <i data-lucide="heart" class="w-4 h-4 ${wished ? 'fill-rose-500 text-rose-500' : 'text-sage-700'}"></i>
+            </button>
+          </div>
+          <div class="p-5 flex-1 flex flex-col">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <h3 class="font-serif text-lg font-bold text-sage-900 leading-snug">${p.name}</h3>
+                <p class="text-xs italic text-sage-500">${p.botanicalName}</p>
+              </div>
+              <span class="font-serif text-lg font-bold text-sage-800">${formatINR(p.price)}</span>
+            </div>
+            <p class="text-xs text-sage-600 mt-2.5 line-clamp-2 leading-relaxed">${p.description}</p>
+            <div class="grid grid-cols-3 gap-1.5 mt-4 pt-3 border-t border-sage-100 text-[11px] text-sage-700">
+              <div class="bg-cream-50 rounded-lg px-2 py-1.5 text-center truncate" title="Light: ${p.light}">
+                <i data-lucide="sun" class="w-3.5 h-3.5 mx-auto text-amber-500 mb-0.5"></i>${p.light.split(' ')[0]}
+              </div>
+              <div class="bg-cream-50 rounded-lg px-2 py-1.5 text-center">
+                <i data-lucide="droplets" class="w-3.5 h-3.5 mx-auto text-sky-500 mb-0.5"></i>${p.wateringDays}d
+              </div>
+              <div class="bg-cream-50 rounded-lg px-2 py-1.5 text-center">
+                <i data-lucide="activity" class="w-3.5 h-3.5 mx-auto text-emerald-600 mb-0.5"></i>${p.maintenance}
+              </div>
+            </div>
+            <div class="mt-4 space-y-2 pt-2">
+              <div class="flex gap-2">
+                <button onclick="addToCart('${p.id}')" class="flex-1 py-2.5 rounded-xl bg-sage-700 text-white text-xs font-semibold hover:bg-sage-800 transition shadow-sm">Add to Cart</button>
+                <button onclick="buyNow('${p.id}')" class="px-3.5 py-2.5 rounded-xl bg-emerald-50 text-emerald-800 border border-emerald-200 text-xs font-semibold hover:bg-emerald-100 transition">Buy Now</button>
+              </div>
+              <div class="flex gap-2">
+                <button onclick="openCareModal('${p.id}')" class="flex-1 py-1.5 rounded-xl bg-cream-100 text-sage-800 text-xs font-medium hover:bg-sage-100 transition flex items-center justify-center gap-1">
+                  <i data-lucide="book-open" class="w-3.5 h-3.5"></i> Care Guide
+                </button>
+                <button onclick="toggleCompare('${p.id}')" class="flex-1 py-1.5 rounded-xl border text-xs font-medium transition flex items-center justify-center gap-1 ${compared ? 'bg-sage-900 text-white border-sage-900' : 'bg-white text-sage-700 border-sage-200 hover:bg-sage-50'}">
+                  <i data-lucide="columns-2" class="w-3.5 h-3.5"></i> ${compared ? 'Selected' : 'Compare'}
+                </button>
+              </div>
+            </div>
+          </div>
+        </article>
+      `;
+    }
+
+    // ==================== WISHLIST ====================
+    window.toggleWishlist = async function(id) {
+      const idx = state.wishlist.indexOf(id);
+      if (idx > -1) {
+        state.wishlist.splice(idx, 1);
+        showToast('Removed from wishlist', 'info');
+        if (currentUser && isFirebaseReady) {
+          deleteDoc(doc(db, 'artifacts', appId, 'users', currentUser.uid, 'wishlist', id)).catch(() => {});
+        }
+      } else {
+        state.wishlist.push(id);
+        showToast('Saved to wishlist!');
+        if (currentUser && isFirebaseReady) {
+          setDoc(doc(db, 'artifacts', appId, 'users', currentUser.uid, 'wishlist', id), { addedAt: Date.now() }).catch(() => {});
+        }
+      }
+      renderCatalog();
+    };
+
+    // ==================== CART & CHECKOUT ====================
+    window.addToCart = function(id) {
+      const existing = state.cart.find(i => i.id === id);
+      if (existing) existing.qty++;
+      else state.cart.push({ id, qty: 1 });
+      updateCartUI();
+      showToast('Added to cart!');
+    };
+
+    window.buyNow = function(id) {
+      addToCart(id);
+      toggleCartDrawer(true);
+    };
+
+    window.updateCartQty = function(id, delta) {
+      const item = state.cart.find(i => i.id === id);
+      if (!item) return;
+      item.qty += delta;
+      if (item.qty <= 0) state.cart = state.cart.filter(i => i.id !== id);
+      updateCartUI();
+    };
+
+    window.toggleCartDrawer = function(open) {
+      const drawer = document.getElementById('cart-drawer');
+      const overlay = document.getElementById('cart-overlay');
+      drawer.classList.toggle('translate-x-full', !open);
+      overlay.classList.toggle('hidden', !open);
+      if (open) updateCartUI();
+    };
+
+    function updateCartUI() {
+      const totalItems = state.cart.reduce((s, i) => s + i.qty, 0);
+      const badge = document.getElementById('cart-badge');
+      badge.textContent = totalItems;
+      badge.classList.toggle('hidden', totalItems === 0);
+
+      const container = document.getElementById('cart-items');
+      const checkoutBtn = document.getElementById('checkout-btn');
+      if (!state.cart.length) {
+        container.innerHTML = `<div class="text-center py-12 text-sage-500 text-sm"><i data-lucide="shopping-bag" class="w-10 h-10 mx-auto mb-2 opacity-40"></i>Your cart is empty.</div>`;
+        document.getElementById('cart-subtotal').textContent = '₹0';
+        checkoutBtn.disabled = true;
+        lucide.createIcons();
+        return;
+      }
+
+      checkoutBtn.disabled = false;
+      let subtotal = 0;
+      container.innerHTML = state.cart.map(item => {
+        const p = state.plants.find(pl => pl.id === item.id);
+        if (!p) return '';
+        subtotal += p.price * item.qty;
+        return `
+          <div class="flex gap-3 bg-cream-50 p-3 rounded-2xl border border-sage-200/60">
+            <img src="${p.image}" alt="${p.name}" class="w-16 h-16 rounded-xl object-cover shrink-0" />
+            <div class="flex-1 min-w-0">
+              <h4 class="font-semibold text-sm text-sage-900 truncate">${p.name}</h4>
+              <p class="text-xs text-sage-600">${formatINR(p.price)}</p>
+              <div class="flex items-center justify-between mt-2">
+                <div class="flex items-center gap-1.5 bg-white border border-sage-200 rounded-lg p-0.5">
+                  <button onclick="updateCartQty('${p.id}', -1)" class="w-6 h-6 rounded hover:bg-sage-100 flex items-center justify-center text-xs font-bold">-</button>
+                  <span class="text-xs font-semibold w-5 text-center">${item.qty}</span>
+                  <button onclick="updateCartQty('${p.id}', 1)" class="w-6 h-6 rounded hover:bg-sage-100 flex items-center justify-center text-xs font-bold">+</button>
+                </div>
+                <button onclick="updateCartQty('${p.id}', -999)" class="text-xs text-rose-600 hover:underline">Remove</button>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+      document.getElementById('cart-subtotal').textContent = formatINR(subtotal);
+      lucide.createIcons();
+    }
+
+    window.checkoutCart = async function() {
+      if (!state.cart.length) return;
+      if (!currentUser) {
+        toggleCartDrawer(false);
+        openAuthModal('signin');
+        showToast('Please sign in to complete your order.', 'info');
+        return;
+      }
+
+      const items = state.cart.map(ci => {
+        const p = state.plants.find(pl => pl.id === ci.id);
+        return { id: p.id, name: p.name, price: p.price, qty: ci.qty };
+      });
+      const total = items.reduce((s, i) => s + i.price * i.qty, 0);
+      const order = {
+        items,
+        total,
+        date: new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }),
+        timestamp: Date.now()
+      };
+
+      state.orders.unshift(order);
+      if (isFirebaseReady) {
+        addDoc(collection(db, 'artifacts', appId, 'users', currentUser.uid, 'orders'), order).catch(() => {});
+      }
+
+      for (const item of items) {
+        if (!state.ownedPlants.some(op => op.plantId === item.id)) {
+          const entry = { plantId: item.id, lastWatered: Date.now(), addedAt: Date.now() };
+          state.ownedPlants.push(entry);
+          if (isFirebaseReady) {
+            setDoc(doc(db, 'artifacts', appId, 'users', currentUser.uid, 'collection', item.id), entry).catch(() => {});
+          }
+        }
+      }
+
+      state.cart = [];
+      updateCartUI();
+      toggleCartDrawer(false);
+      showToast('Order placed! Plants added to your dashboard.');
+      switchView('dashboard');
+    };
+
+    // ==================== SMART RECOMMENDER ====================
+    window.renderRecommendations = function() {
+      const loc = document.getElementById('rec-location').value;
+      const sun = document.getElementById('rec-sunlight').value;
+      const wat = document.getElementById('rec-watering').value;
+      const mnt = document.getElementById('rec-maintenance').value;
+
+      const scored = state.plants.map(p => {
+        let score = 0;
+        let total = 4;
+        if (loc === 'Any' || p.category === loc) score += 1;
+        if (sun === 'Any' || p.light === sun) score += 1;
+        if (mnt === 'Any' || p.maintenance === mnt) score += 1;
+        const pWat = p.wateringDays >= 10 ? 'Rarely' : p.wateringDays >= 5 ? 'Weekly' : 'Frequent';
+        if (wat === 'Any' || pWat === wat) score += 1;
+        return { plant: p, match: Math.round((score / total) * 100) };
+      }).sort((a, b) => b.match - a.match);
+
+      document.getElementById('recommender-grid').innerHTML = scored
+        .slice(0, 6)
+        .map(s => plantCardHTML(s.plant, s.match))
+        .join('');
+      lucide.createIcons();
+    };
+
+    // ==================== CARE ASSISTANT MODAL ====================
+    window.openCareModal = function(id) {
+      const p = state.plants.find(pl => pl.id === id);
+      if (!p) return;
+      document.getElementById('care-modal-content').innerHTML = `
+        <div class="relative h-56 sm:h-64 bg-sage-100">
+          <img src="${p.image}" alt="${p.name}" class="w-full h-full object-cover rounded-t-3xl" />
+          <button onclick="closeModal('care-modal')" class="absolute top-4 right-4 w-9 h-9 rounded-full bg-white/90 flex items-center justify-center shadow hover:bg-white">
+            <i data-lucide="x" class="w-5 h-5 text-sage-900"></i>
+          </button>
+          <span class="absolute bottom-4 left-6 px-3 py-1 rounded-full bg-sage-900/80 text-white text-xs font-semibold backdrop-blur-sm">${p.category} Plant</span>
+        </div>
+        <div class="p-6 sm:p-8 space-y-6">
+          <div class="flex items-start justify-between gap-4">
+            <div>
+              <h3 class="font-serif text-2xl sm:text-3xl font-bold text-sage-900">${p.name}</h3>
+              <p class="text-sm italic text-sage-500">${p.botanicalName}</p>
+            </div>
+            <span class="font-serif text-2xl font-bold text-emerald-700">${formatINR(p.price)}</span>
+          </div>
+          <p class="text-sm text-sage-700 leading-relaxed">${p.description}</p>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
+            <div class="p-4 rounded-2xl bg-cream-50 border border-sage-200/70">
+              <div class="flex items-center gap-2 font-semibold text-sage-900 mb-1"><i data-lucide="droplets" class="w-4 h-4 text-sky-500"></i> Watering Schedule</div>
+              <p class="text-xs text-sage-600">Every <strong>${p.wateringDays} days</strong></p>
+            </div>
+            <div class="p-4 rounded-2xl bg-cream-50 border border-sage-200/70">
+              <div class="flex items-center gap-2 font-semibold text-sage-900 mb-1"><i data-lucide="sun" class="w-4 h-4 text-amber-500"></i> Sunlight Needs</div>
+              <p class="text-xs text-sage-600">${p.light}</p>
+            </div>
+            <div class="p-4 rounded-2xl bg-cream-50 border border-sage-200/70">
+              <div class="flex items-center gap-2 font-semibold text-sage-900 mb-1"><i data-lucide="layers" class="w-4 h-4 text-amber-700"></i> Soil Mix</div>
+              <p class="text-xs text-sage-600">${p.soil}</p>
+            </div>
+            <div class="p-4 rounded-2xl bg-cream-50 border border-sage-200/70">
+              <div class="flex items-center gap-2 font-semibold text-sage-900 mb-1"><i data-lucide="flask-conical" class="w-4 h-4 text-emerald-600"></i> Fertilizer</div>
+              <p class="text-xs text-sage-600">${p.fertilizer}</p>
+            </div>
+          </div>
+          <div>
+            <h4 class="font-semibold text-sm text-sage-900 mb-2">Actionable Care Tips</h4>
+            <ul class="space-y-1.5 text-xs text-sage-700">
+              ${p.careTips.map(t => `<li class="flex items-start gap-2"><i data-lucide="check" class="w-4 h-4 text-emerald-600 shrink-0 mt-0.5"></i><span>${t}</span></li>`).join('')}
+            </ul>
+          </div>
+          <button onclick="addToCart('${p.id}'); closeModal('care-modal');" class="w-full py-3 rounded-xl bg-sage-700 text-white font-semibold text-sm hover:bg-sage-800 transition shadow-md">Add to Cart — ${formatINR(p.price)}</button>
+        </div>
+      `;
+      document.getElementById('care-modal').classList.remove('hidden');
+      lucide.createIcons();
+    };
+
+    // ==================== COMPARISON TOOL ====================
+    window.toggleCompare = function(id) {
+      const idx = state.compareIds.indexOf(id);
+      if (idx > -1) state.compareIds.splice(idx, 1);
+      else {
+        if (state.compareIds.length >= 3) {
+          showToast('You can compare up to 3 plants at a time.', 'info');
+          return;
+        }
+        state.compareIds.push(id);
+      }
+      const bar = document.getElementById('compare-bar');
+      document.getElementById('compare-count').textContent = state.compareIds.length;
+      bar.classList.toggle('hidden', state.compareIds.length === 0);
+      renderCatalog();
+    };
+
+    window.clearCompare = function() {
+      state.compareIds = [];
+      document.getElementById('compare-bar').classList.add('hidden');
+      renderCatalog();
+    };
+
+    window.openCompareModal = function() {
+      const plants = state.compareIds.map(id => state.plants.find(p => p.id === id)).filter(Boolean);
+      const rows = [
+        ['Price', p => formatINR(p.price)],
+        ['Category', p => p.category],
+        ['Sunlight', p => p.light],
+        ['Watering Cadence', p => `Every ${p.wateringDays} days`],
+        ['Maintenance', p => p.maintenance],
+        ['Soil Mix', p => p.soil],
+        ['Fertilizer', p => p.fertilizer]
+      ];
+      document.getElementById('compare-table-wrapper').innerHTML = `
+        <table class="w-full text-sm border-collapse min-w-[540px]">
+          <thead>
+            <tr class="border-b border-sage-200">
+              <th class="text-left p-3 text-sage-500 font-semibold w-40">Attribute</th>
+              ${plants.map(p => `<th class="text-left p-3"><img src="${p.image}" class="w-16 h-16 rounded-xl object-cover mb-2"/><div class="font-serif text-base font-bold text-sage-900">${p.name}</div></th>`).join('')}
+            </tr>
+          </thead>
+          <tbody>
+            ${rows.map(([label, fn]) => `
+              <tr class="border-b border-sage-100 hover:bg-cream-50">
+                <td class="p-3 font-semibold text-sage-700">${label}</td>
+                ${plants.map(p => `<td class="p-3 text-sage-600 text-xs">${fn(p)}</td>`).join('')}
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+      `;
+      document.getElementById('compare-modal').classList.remove('hidden');
+    };
+
+    // ==================== DASHBOARD ====================
+    window.setDashTab = function(tab) {
+      state.dashTab = tab;
+      ['collection', 'logs', 'orders'].forEach(t => {
+        document.getElementById(`dash-${t}`).classList.toggle('hidden', t !== tab);
+      });
+      document.querySelectorAll('.dash-tab-btn').forEach(btn => {
+        const active = btn.dataset.dashtab === tab;
+        btn.className = `dash-tab-btn px-4 py-2 rounded-xl text-sm font-medium transition ${active ? 'bg-sage-700 text-white shadow-sm' : 'bg-white text-sage-700 border border-sage-200 hover:bg-sage-50'}`;
+      });
+    };
+
+    window.renderDashboard = function() {
+      const locked = document.getElementById('dashboard-locked');
+      const content = document.getElementById('dashboard-content');
+      if (!currentUser) {
+        locked.classList.remove('hidden');
+        content.classList.add('hidden');
+        return;
+      }
+      locked.classList.add('hidden');
+      content.classList.remove('hidden');
+      setDashTab(state.dashTab);
+
+      let dueCount = 0;
+      const colGrid = document.getElementById('dash-collection');
+      if (!state.ownedPlants.length) {
+        colGrid.innerHTML = `<div class="col-span-full bg-white rounded-3xl border border-sage-200 p-10 text-center text-sage-600 text-sm">You haven't added any plants yet. Buy from the store or click <strong>Add Plant Manually</strong>.</div>`;
+      } else {
+        colGrid.innerHTML = state.ownedPlants.map(entry => {
+          const p = state.plants.find(pl => pl.id === entry.plantId);
+          if (!p) return '';
+          const nextDueMs = (entry.lastWatered || Date.now()) + p.wateringDays * 86400000;
+          const daysLeft = Math.ceil((nextDueMs - Date.now()) / 86400000);
+          const isDue = daysLeft <= 0;
+          if (isDue) dueCount++;
+          return `
+            <div class="bg-white rounded-3xl border border-sage-200/80 overflow-hidden shadow-sm flex flex-col">
+              <div class="relative h-40">
+                <img src="${p.image}" class="w-full h-full object-cover" />
+                <span class="absolute top-3 right-3 px-2.5 py-1 rounded-full text-[11px] font-bold shadow ${isDue ? 'bg-amber-500 text-white' : 'bg-emerald-600 text-white'}">
+                  ${isDue ? 'Water Today!' : `Next in ${daysLeft}d`}
+                </span>
+              </div>
+              <div class="p-5 flex-1 flex flex-col">
+                <h4 class="font-serif text-lg font-bold text-sage-900">${p.name}</h4>
+                <p class="text-xs text-sage-500 mt-0.5">Last watered: ${new Date(entry.lastWatered).toLocaleDateString()}</p>
+                <div class="mt-4 flex gap-2">
+                  <button onclick="markWatered('${p.id}')" class="flex-1 py-2 rounded-xl bg-sky-600 text-white text-xs font-semibold hover:bg-sky-700 transition flex items-center justify-center gap-1.5">
+                    <i data-lucide="droplets" class="w-3.5 h-3.5"></i> Mark Watered Today
+                  </button>
+                  <button onclick="openCareModal('${p.id}')" class="px-3 py-2 rounded-xl bg-cream-100 text-sage-800 text-xs font-medium hover:bg-sage-100">Care</button>
+                </div>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      document.getElementById('stat-owned').textContent = state.ownedPlants.length;
+      document.getElementById('stat-due').textContent = dueCount;
+      document.getElementById('stat-logs').textContent = state.growthLogs.length;
+      document.getElementById('stat-orders').textContent = state.orders.length;
+
+      // Growth Log Select & List
+      const sel = document.getElementById('log-plant-select');
+      sel.innerHTML = state.plants.map(p => `<option value="${p.id}">${p.name}</option>`).join('');
+      const logsList = document.getElementById('growth-logs-list');
+      if (!state.growthLogs.length) {
+        logsList.innerHTML = `<div class="bg-white rounded-2xl border border-sage-200 p-8 text-center text-sm text-sage-500">No growth logs yet. Record your plant's progress!</div>`;
+      } else {
+        logsList.innerHTML = state.growthLogs.map(l => {
+          const p = state.plants.find(pl => pl.id === l.plantId);
+          return `
+            <div class="bg-white rounded-2xl border border-sage-200 p-5 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <h4 class="font-semibold text-sage-900">${p ? p.name : l.plantId}</h4>
+                <p class="text-xs text-sage-600 mt-1">${l.notes || 'No notes added.'}</p>
+              </div>
+              <div class="flex items-center gap-3 text-xs font-semibold">
+                <span class="px-3 py-1 rounded-lg bg-sage-100 text-sage-800">${l.height} cm</span>
+                <span class="px-3 py-1 rounded-lg bg-emerald-100 text-emerald-800">${l.leaves} leaves</span>
+                <span class="text-sage-400 font-normal">${l.date}</span>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      // Orders
+      const ordList = document.getElementById('dash-orders');
+      if (!state.orders.length) {
+        ordList.innerHTML = `<div class="bg-white rounded-2xl border border-sage-200 p-8 text-center text-sm text-sage-500">No orders placed yet.</div>`;
+      } else {
+        ordList.innerHTML = state.orders.map(o => `
+          <div class="bg-white rounded-2xl border border-sage-200 p-5 shadow-sm">
+            <div class="flex items-center justify-between border-b border-sage-100 pb-3 mb-3">
+              <span class="text-xs font-semibold text-sage-500">Order Date: ${o.date}</span>
+              <span class="font-serif text-lg font-bold text-sage-900">${formatINR(o.total)}</span>
+            </div>
+            <ul class="space-y-1 text-sm text-sage-700">
+              ${o.items.map(i => `<li class="flex justify-between"><span>${i.qty}× ${i.name}</span><span>${formatINR(i.price * i.qty)}</span></li>`).join('')}
+            </ul>
+          </div>
+        `).join('');
+      }
+      lucide.createIcons();
+    };
+
+    window.markWatered = async function(plantId) {
+      const entry = state.ownedPlants.find(e => e.plantId === plantId);
+      if (!entry) return;
+      entry.lastWatered = Date.now();
+      if (currentUser && isFirebaseReady) {
+        updateDoc(doc(db, 'artifacts', appId, 'users', currentUser.uid, 'collection', plantId), { lastWatered: entry.lastWatered }).catch(() => {});
+      }
+      showToast('Watering recorded! Next reminder updated.');
+      renderDashboard();
+    };
+
+    window.submitGrowthLog = async function(e) {
+      e.preventDefault();
+      if (!currentUser) return;
+      const log = {
+        plantId: document.getElementById('log-plant-select').value,
+        height: parseFloat(document.getElementById('log-height').value),
+        leaves: parseInt(document.getElementById('log-leaves').value, 10),
+        notes: document.getElementById('log-notes').value.trim(),
+        date: new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }),
+        timestamp: Date.now()
+      };
+      state.growthLogs.unshift(log);
+      if (isFirebaseReady) {
+        addDoc(collection(db, 'artifacts', appId, 'users', currentUser.uid, 'growthLogs'), log).catch(() => {});
+      }
+      e.target.reset();
+      showToast('Growth log saved!');
+      renderDashboard();
+    };
+
+    window.openManualAddModal = function() {
+      document.getElementById('manual-add-list').innerHTML = state.plants.map(p => `
+        <div class="flex items-center justify-between p-2.5 rounded-xl bg-cream-50 border border-sage-200/70">
+          <div class="flex items-center gap-3">
+            <img src="${p.image}" class="w-10 h-10 rounded-lg object-cover" />
+            <div>
+              <div class="text-sm font-semibold text-sage-900">${p.name}</div>
+              <div class="text-[11px] text-sage-500">${p.category}</div>
+            </div>
+          </div>
+          <button onclick="addOwnedPlant('${p.id}')" class="px-3 py-1.5 rounded-lg bg-sage-700 text-white text-xs font-semibold hover:bg-sage-800">Add</button>
+        </div>
+      `).join('');
+      document.getElementById('manual-add-modal').classList.remove('hidden');
+    };
+
+    window.addOwnedPlant = function(plantId) {
+      if (state.ownedPlants.some(e => e.plantId === plantId)) {
+        showToast('Already in your collection!', 'info');
+        return;
+      }
+      const entry = { plantId, lastWatered: Date.now(), addedAt: Date.now() };
+      state.ownedPlants.push(entry);
+      if (currentUser && isFirebaseReady) {
+        setDoc(doc(db, 'artifacts', appId, 'users', currentUser.uid, 'collection', plantId), entry).catch(() => {});
+      }
+      closeModal('manual-add-modal');
+      showToast('Plant added to your dashboard!');
+      renderDashboard();
+    };
+
+    // ==================== AUTH ====================
+    window.openAuthModal = function(mode = 'signin') {
+      authMode = mode;
+      document.getElementById('auth-modal-title').textContent = mode === 'signin' ? 'Welcome Back' : 'Create Your Account';
+      document.getElementById('auth-submit-btn').textContent = mode === 'signin' ? 'Sign In' : 'Create Account';
+      document.getElementById('auth-name-wrap').classList.toggle('hidden', mode === 'signin');
+      document.getElementById('auth-toggle-text').textContent = mode === 'signin' ? "Don't have an account?" : "Already have an account?";
+      document.getElementById('auth-toggle-btn').textContent = mode === 'signin' ? 'Create one' : 'Sign in';
+      document.getElementById('auth-modal').classList.remove('hidden');
+    };
+
+    window.toggleAuthMode = function() {
+      openAuthModal(authMode === 'signin' ? 'signup' : 'signin');
+    };
+
+    window.handleAuthSubmit = async function(e) {
+      e.preventDefault();
+      const email = document.getElementById('auth-email').value.trim();
+      const password = document.getElementById('auth-password').value;
+      const name = document.getElementById('auth-name').value.trim();
+
+      if (isFirebaseReady && auth) {
+        try {
+          if (authMode === 'signup') {
+            const cred = await createUserWithEmailAndPassword(auth, email, password);
+            if (name) await updateProfile(cred.user, { displayName: name });
+            currentUser = cred.user;
+          } else {
+            const cred = await signInWithEmailAndPassword(auth, email, password);
+            currentUser = cred.user;
+          }
+          closeModal('auth-modal');
+          updateAuthUI();
+          await loadUserDataFromFirestore(currentUser.uid);
+          renderAll();
+          showToast(`Welcome, ${currentUser.displayName || currentUser.email}!`);
+          return;
+        } catch (err) {
+          showToast(err.message || 'Authentication failed', 'error');
+          return;
+        }
+      }
+
+      // Fallback session if Firebase config isn't injected yet
+      currentUser = { uid: 'demo-user-' + Date.now(), email, displayName: name || email.split('@')[0] };
+      closeModal('auth-modal');
+      updateAuthUI();
+      renderAll();
+      showToast(`Signed in as ${currentUser.displayName}`);
+    };
+
+    window.handleGoogleSignIn = async function() {
+      if (isFirebaseReady && auth) {
+        try {
+          const cred = await signInWithPopup(auth, new GoogleAuthProvider());
+          currentUser = cred.user;
+          closeModal('auth-modal');
+          updateAuthUI();
+          await loadUserDataFromFirestore(currentUser.uid);
+          renderAll();
+          showToast(`Welcome, ${currentUser.displayName || 'Friend'}!`);
+          return;
+        } catch (err) {
+          showToast(err.message || 'Google sign-in unavailable', 'error');
+          return;
+        }
+      }
+      currentUser = { uid: 'demo-google-user', email: 'alex.green@plantpal.app', displayName: 'Alex Green' };
+      closeModal('auth-modal');
+      updateAuthUI();
+      renderAll();
+      showToast('Signed in as Alex Green');
+    };
+
+    window.handleSignOut = async function() {
+      if (isFirebaseReady && auth) {
+        await signOut(auth).catch(() => {});
+      }
+      currentUser = null;
+      updateAuthUI();
+      renderAll();
+      showToast('Signed out successfully', 'info');
+    };
+
+    function updateAuthUI() {
+      const area = document.getElementById('auth-nav-area');
+      if (!currentUser) {
+        area.innerHTML = `<button onclick="openAuthModal('signin')" class="px-4 py-2 rounded-xl bg-sage-700 text-white text-sm font-medium hover:bg-sage-800 transition shadow-sm">Sign In</button>`;
+        return;
+      }
+      const initial = (currentUser.displayName || currentUser.email || 'U')[0].toUpperCase();
+      area.innerHTML = `
+        <div class="flex items-center gap-2">
+          <button onclick="switchView('dashboard')" class="flex items-center gap-2 pl-1.5 pr-3 py-1 rounded-full bg-white border border-sage-200 hover:bg-sage-50 transition shadow-sm">
+            <span class="w-7 h-7 rounded-full bg-emerald-600 text-white text-xs font-bold flex items-center justify-center">${initial}</span>
+            <span class="hidden sm:inline text-xs font-semibold text-sage-900 max-w-[110px] truncate">${currentUser.displayName || currentUser.email}</span>
+          </button>
+          <button onclick="handleSignOut()" class="p-2 rounded-xl bg-white border border-sage-200 text-sage-700 hover:bg-rose-50 hover:text-rose-600 transition" title="Sign Out">
+            <i data-lucide="log-out" class="w-4 h-4"></i>
+          </button>
+        </div>
+      `;
+      lucide.createIcons();
+    }
+
+    window.closeModal = function(id) {
+      document.getElementById(id).classList.add('hidden');
+    };
+
+    function renderAll() {
+      setFilterTab(state.filterTab);
+      renderRecommendations();
+      renderDashboard();
+      updateCartUI();
+      lucide.createIcons();
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      switchView('store');
+      renderAll();
+      initFirebase();
+    });
+  </script>
+</body>
+</html>
